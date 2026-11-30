@@ -1,5 +1,10 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  GATE_COOKIE,
+  isFullPageLoad,
+  verifyGateToken,
+} from "@/lib/admin-gate";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -31,6 +36,28 @@ export async function middleware(request: NextRequest) {
     loginUrl.pathname = "/admin/login";
     loginUrl.searchParams.set("setup", "missing");
     return NextResponse.redirect(loginUrl);
+  }
+
+  // One-time password gate. Only full document navigations are challenged:
+  // a valid unlock token is consumed here, so a reload or a fresh visit must
+  // go through the password screen again. In-panel navigation and API calls
+  // are not challenged (they still require a valid admin session below).
+  let consumeGateToken = false;
+  if (isAdminRoute && isFullPageLoad(request.headers)) {
+    const unlocked = await verifyGateToken(
+      request.cookies.get(GATE_COOKIE)?.value
+    );
+
+    if (!unlocked) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/admin/login";
+      loginUrl.searchParams.set("redirect", pathname);
+      const redirectResponse = NextResponse.redirect(loginUrl);
+      redirectResponse.cookies.set(GATE_COOKIE, "", { path: "/", maxAge: 0 });
+      return redirectResponse;
+    }
+
+    consumeGateToken = true;
   }
 
   let response = NextResponse.next({
@@ -86,6 +113,10 @@ export async function middleware(request: NextRequest) {
     loginUrl.pathname = "/admin/login";
     loginUrl.searchParams.set("error", "unauthorized");
     return NextResponse.redirect(loginUrl);
+  }
+
+  if (consumeGateToken) {
+    response.cookies.set(GATE_COOKIE, "", { path: "/", maxAge: 0 });
   }
 
   return response;

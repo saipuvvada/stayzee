@@ -1,10 +1,12 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   createServerSupabaseClient,
   isServerSupabaseConfigured,
 } from "@/lib/supabase/server";
+import { createGateToken, GATE_COOKIE } from "@/lib/admin-gate";
 
 export interface UnlockState {
   error: string | null;
@@ -72,6 +74,27 @@ export async function unlockAdmin(
         "This account exists but is not an admin. Set role = 'admin' in public.profiles.",
     };
   }
+
+  // Issue a one-time, signed unlock token. The middleware consumes it on the
+  // first document load, so a reload or a fresh visit asks for the password
+  // again even though the Supabase session cookie is still valid.
+  const gateToken = await createGateToken();
+  if (!gateToken) {
+    await supabase.auth.signOut();
+    return {
+      error:
+        "Admin unlock secret is not configured. Set ADMIN_GATE_SECRET or SUPABASE_SERVICE_ROLE_KEY in .env.local.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(GATE_COOKIE, gateToken, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 120,
+  });
 
   const next = requestedNext.startsWith("/admin") ? requestedNext : "/admin";
   redirect(next);

@@ -57,7 +57,8 @@ export function AdminUnlockForm({
 
           <p className="mt-5 text-xs leading-relaxed text-slate-400">
             This area is not linked publicly. Enter your admin password to open
-            the dashboard, orders, enquiries and analytics.
+            the dashboard, orders, enquiries and analytics. You will be asked
+            again each time you reopen the panel or reload the page.
           </p>
 
           {error && (
