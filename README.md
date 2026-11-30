@@ -1,0 +1,42 @@
+# STAYCRAFT — PG Website Design Platform
+
+Complete customer enquiry, multi-step website order-request, 6 live PG demo websites, and SaaS admin analytics & manual payment tracking platform built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Recharts**, **Lucide Icons**, and **Supabase**.
+
+## 1. Environment Setup
+
+Copy `.env.example` to `.env.local` and fill in your Supabase credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+Required variables:
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (server-only — never expose publicly)
+
+## 2. Database Migration & Seed
+
+1. Open your Supabase project's **SQL Editor**.
+2. Run [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql) to create all tables (`profiles`, `templates`, `packages`, `customers`, `enquiries`, `orders`, `payments`, `order_notes`, `order_status_history`), indexes, RLS policies, and automatic balance recalculation triggers.
+3. Run [`supabase/seed.sql`](supabase/seed.sql) to populate the 3 packages, 6 PG templates, and clearly labelled sample preview data (`is_sample = true`).
+
+## 3. Create an Admin Account
+
+Public admin registration is intentionally disabled. To create your admin login:
+1. Create a user in **Supabase Dashboard → Authentication → Users**.
+2. Promote that user to admin in the SQL Editor:
+   ```sql
+   UPDATE public.profiles
+   SET role = 'admin', full_name = 'STAYCRAFT Admin'
+   WHERE id = '<USER_UUID>';
+   ```
+3. Sign in at `/admin/login`.
+
+## 4. Run Locally
+
+```bash
+npm run dev
+```
+
+Open `http://localhost:3000` for the public marketplace or `http://localhost:3000/admin` for the business dashboard.
