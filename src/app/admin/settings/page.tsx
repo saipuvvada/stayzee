@@ -3,6 +3,7 @@ import { requireAdminPage } from "@/lib/supabase/auth";
 import { fetchAdminDataset } from "@/lib/admin-data";
 import { isServerSupabaseConfigured, isServiceRoleConfigured } from "@/lib/supabase/server";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { ChangePasswordCard } from "@/components/admin/ChangePasswordCard";
 import { formatINR } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export default async function AdminSettingsPage() {
             System configuration, security posture, and future payment gateway readiness.
           </p>
         </div>
+
+        <ChangePasswordCard adminEmail={admin.email} />
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* Database & Auth Status */}

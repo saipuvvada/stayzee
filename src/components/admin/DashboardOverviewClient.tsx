@@ -21,6 +21,7 @@ import {
   AlertCircle,
   ArrowDownRight,
   ArrowUpRight,
+  BarChart3,
   CheckCircle2,
   Clock,
   Code2,
@@ -480,6 +481,15 @@ export function DashboardOverviewClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Analytics shortcut */}
+          <Link
+            href="/admin/analytics"
+            className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500"
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            Full analytics
+          </Link>
+
           {/* Sample Data Toggle */}
           {hasSampleRecords && (
             <button
