@@ -93,17 +93,17 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       {/* Demo Site Navigation */}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className={`flex h-9 w-9 items-center justify-center rounded-lg text-base ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base ${
                 isCleanWhite ? `border ${demo.accentBorder} ${demo.accentSoftBg}` : `${demo.accentBg} text-white`
               }`}
             >
               {demo.emoji}
             </span>
-            <div>
-              <p className="text-base font-bold text-slate-900">{demo.brandName}</p>
-              <p className="text-[11px] text-slate-500">
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-slate-900 sm:text-base">{demo.brandName}</p>
+              <p className="truncate text-[11px] text-slate-500">
                 {demo.locality}, {demo.city}
               </p>
             </div>
@@ -117,7 +117,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
           </nav>
           <a
             href="#visit"
-            className={`rounded-lg px-4 py-2 text-xs font-semibold text-white ${demo.accentBg}`}
+            className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold text-white sm:px-4 ${demo.accentBg}`}
           >
             Enquire Now
           </a>
@@ -239,7 +239,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       {/* PG NOTICE BOARD / BULLETIN SECTION */}
       <section
         id="board"
-        className={`border-b border-slate-200 py-8 ${
+        className={`scroll-mt-20 border-b border-slate-200 py-8 ${
           isBulletin ? demo.accentSoftBg : "bg-slate-50/70"
         }`}
       >
@@ -275,7 +275,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       </section>
 
       {/* ROOMS & TARIFF */}
-      <section id="rooms" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <section id="rooms" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className={`text-xs font-bold uppercase tracking-wider ${demo.accentText}`}>
@@ -291,7 +291,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
         {/* Clean White templates also show a crisp tabular rent overview */}
         {isCleanWhite && (
           <div className="mt-6 overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 font-semibold uppercase text-slate-600">
                 <tr>
                   <th className="px-4 py-3">Room Category</th>
@@ -363,7 +363,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       {/* AMENITIES & GALLERY */}
       <section
         id="amenities"
-        className={`border-y border-slate-200 py-14 ${
+        className={`scroll-mt-20 border-y border-slate-200 py-14 ${
           isCleanWhite ? "bg-white" : "bg-slate-50"
         }`}
       >
@@ -416,7 +416,7 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       </section>
 
       {/* MEAL MENU & LOCATION */}
-      <section id="meals" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+      <section id="meals" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <div className="flex items-center gap-2">
@@ -471,9 +471,9 @@ export function DemoSiteView({ demo, templates, packages }: DemoSiteViewProps) {
       </section>
 
       {/* VISIT BOOKING SECTION */}
-      <section id="visit" className="border-t border-slate-200 bg-slate-50 py-14">
+      <section id="visit" className="scroll-mt-20 border-t border-slate-200 bg-slate-50 py-14">
         <div className="mx-auto max-w-4xl px-4 sm:px-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
             <div className="grid gap-8 md:grid-cols-2">
               <div>
                 <h2 className="text-2xl font-bold text-slate-900">

@@ -841,24 +841,24 @@ export function MultiStepOrderForm({
               </div>
               <dl className="mt-3 space-y-1.5 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">PG Name:</dt>
-                  <dd className="font-semibold text-slate-900">{pgName}</dd>
+                  <dt className="shrink-0 text-slate-500">PG Name:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{pgName}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Owner:</dt>
-                  <dd className="font-semibold text-slate-900">{ownerName}</dd>
+                  <dt className="shrink-0 text-slate-500">Owner:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{ownerName}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Phone:</dt>
-                  <dd className="font-semibold text-slate-900">{contactNumber}</dd>
+                  <dt className="shrink-0 text-slate-500">Phone:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{contactNumber}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Email:</dt>
-                  <dd className="font-semibold text-slate-900">{email}</dd>
+                  <dt className="shrink-0 text-slate-500">Email:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">{email}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">City & Type:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">City & Type:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {city} • {accommodationType} ({propertyCount} property)
                   </dd>
                 </div>
@@ -880,32 +880,32 @@ export function MultiStepOrderForm({
               </div>
               <dl className="mt-3 space-y-1.5 text-xs">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Template:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">Template:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {activeTemplate?.name ?? "—"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Package:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">Package:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {activePackage?.name ?? "—"} ({formatINR(activePackage?.price)})
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Preferred Domain:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">Preferred Domain:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {preferredDomain || "To be decided"}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Pages:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">Pages:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {requiredPages.length} selected
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-500">Features:</dt>
-                  <dd className="font-semibold text-slate-900">
+                  <dt className="shrink-0 text-slate-500">Features:</dt>
+                  <dd className="min-w-0 break-words text-right font-semibold text-slate-900">
                     {requiredFeatures.length} selected
                   </dd>
                 </div>
@@ -977,25 +977,23 @@ export function MultiStepOrderForm({
       )}
 
       {/* Navigation Footer */}
-      <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-5">
+      <div className="mt-8 flex flex-col gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
         {step > 1 ? (
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:w-auto"
           >
             <ArrowLeft className="h-4 w-4" />
             Previous
           </button>
-        ) : (
-          <div />
-        )}
+        ) : null}
 
         {step < 4 ? (
           <button
             type="button"
             onClick={handleNext}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-800"
+            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-navy-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-navy-800 sm:ml-auto sm:w-auto"
           >
             Continue
             <ArrowRight className="h-4 w-4" />
@@ -1005,7 +1003,7 @@ export function MultiStepOrderForm({
             type="button"
             onClick={handleSubmit}
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-60"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 disabled:opacity-60 sm:ml-auto sm:w-auto"
           >
             {submitting ? (
               <>

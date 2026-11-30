@@ -200,7 +200,7 @@ export function MarketplaceClient({
           </div>
 
           {/* Results */}
-          <div className="mb-7 mt-9 flex items-center justify-between">
+          <div className="mb-7 mt-9 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm font-bold text-[#35483A]">
               Showing {filteredTemplates.length} designs
             </p>
@@ -324,7 +324,7 @@ export function MarketplaceClient({
                         )}
 
                       {/* Actions */}
-                      <div className="mt-auto flex gap-2.5 border-t border-[#F0EEE7] pt-6">
+                      <div className="mt-auto flex flex-col gap-2.5 border-t border-[#F0EEE7] pt-6 sm:flex-row">
                         <Link
                           href={template.demo_url || `/demos/${template.slug}`}
                           target="_blank"
@@ -378,7 +378,7 @@ export function MarketplaceClient({
       {/* PACKAGES */}
       <section
         id="packages"
-        className="relative overflow-hidden bg-[#183C35] px-5 py-24 text-white sm:px-8"
+        className="relative overflow-hidden bg-[#183C35] px-5 py-16 text-white sm:px-8 sm:py-24"
       >
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-[#F0785D]/20 blur-[100px]" />
         <div className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full bg-[#E9C56B]/15 blur-[100px]" />
@@ -404,11 +404,11 @@ export function MarketplaceClient({
             </p>
           </div>
 
-          <div className="mt-16 grid gap-7 lg:grid-cols-3">
+          <div className="mt-12 grid gap-7 sm:mt-16 md:grid-cols-2 lg:grid-cols-3">
             {packages.map((pkg, index) => (
               <article
                 key={pkg.id}
-                className={`relative flex flex-col rounded-[28px] border p-8 transition duration-300 hover:-translate-y-2 ${pkg.is_popular
+                className={`relative flex flex-col rounded-[28px] border p-6 transition duration-300 hover:-translate-y-2 sm:p-8 ${pkg.is_popular
                     ? "border-[#FFB39C] bg-[#FFFDF8] text-[#244B3D] shadow-[0_25px_70px_rgba(0,0,0,0.25)] lg:scale-[1.04]"
                     : "border-white/15 bg-white/[0.07] text-white backdrop-blur-sm hover:bg-white/[0.12]"
                   }`}

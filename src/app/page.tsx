@@ -70,7 +70,7 @@ export default async function HomePage() {
       <Navbar />
 
       {/* HERO */}
-      <section className="relative isolate min-h-[720px] overflow-hidden bg-[#183C35] text-white">
+      <section className="relative isolate min-h-[560px] overflow-hidden bg-[#183C35] text-white lg:min-h-[720px]">
         {/* Background photograph */}
         <div
           className="absolute inset-0 -z-20 bg-cover bg-center"
@@ -83,14 +83,14 @@ export default async function HomePage() {
         <div className="absolute -right-40 -top-40 -z-10 h-[500px] w-[500px] rounded-full bg-[#FF795C]/20 blur-[100px]" />
         <div className="absolute -bottom-40 left-1/3 -z-10 h-[450px] w-[450px] rounded-full bg-[#EABF64]/20 blur-[100px]" />
 
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-24 sm:px-8 lg:min-h-[720px] lg:grid-cols-2 lg:py-20">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 py-16 sm:px-8 sm:py-24 lg:min-h-[720px] lg:grid-cols-2 lg:py-20">
           <div className="relative z-10">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-bold tracking-wide text-[#FFE4A8] backdrop-blur-md">
               <Sparkles size={15} />
               MADE FOR PG & HOSTEL OWNERS
             </div>
 
-            <h1 className="max-w-3xl text-5xl font-black leading-[1.05] tracking-[-0.055em] sm:text-6xl lg:text-[76px]">
+            <h1 className="max-w-3xl text-4xl font-black leading-[1.08] tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-[76px] lg:leading-[1.05] lg:tracking-[-0.055em]">
               Your property.
               <br />
               Your website.
@@ -261,7 +261,7 @@ export default async function HomePage() {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how-it-works" className="relative mt-24 overflow-hidden bg-[#F4EEDF] py-24">
+      <section id="how-it-works" className="relative mt-20 scroll-mt-20 overflow-hidden bg-[#F4EEDF] py-16 sm:mt-24 sm:py-24">
         <div className="absolute -right-32 top-0 h-96 w-96 rounded-full bg-[#F6C76C]/25 blur-3xl" />
         <div className="absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-[#F0785D]/15 blur-3xl" />
 
@@ -316,7 +316,7 @@ export default async function HomePage() {
       </section>
 
       {/* FEATURE IMAGE SECTION */}
-      <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 sm:px-8 lg:grid-cols-2">
+      <section className="mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 sm:px-8 sm:py-24 lg:grid-cols-2">
         <div className="relative">
           <div className="absolute -left-5 -top-5 h-32 w-32 rounded-full bg-[#FFD16B]" />
           <div className="relative overflow-hidden rounded-[32px] shadow-[0_25px_65px_rgba(34,54,42,0.18)]">
@@ -377,7 +377,7 @@ export default async function HomePage() {
       </section>
 
       {/* ENQUIRY */}
-      <section id="enquiry" className="relative overflow-hidden bg-[#183C35] py-24 text-white">
+      <section id="enquiry" className="relative scroll-mt-20 overflow-hidden bg-[#183C35] py-16 text-white sm:py-24">
         <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#F0785D]/20 blur-[90px]" />
         <div className="absolute -bottom-32 left-0 h-96 w-96 rounded-full bg-[#E9C56B]/15 blur-[90px]" />
 

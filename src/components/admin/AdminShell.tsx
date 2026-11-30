@@ -222,7 +222,7 @@ export function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex items-center gap-3 flex-1 max-w-md">
+          <div className="flex flex-1 items-center gap-3 max-w-md min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
@@ -266,7 +266,7 @@ export function AdminShell({
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
                   <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2">
                     <span className="text-xs font-bold text-slate-900">
                       Actionable Alerts

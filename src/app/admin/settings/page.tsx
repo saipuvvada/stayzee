@@ -34,21 +34,21 @@ export default async function AdminSettingsPage() {
               </h2>
             </div>
             <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3">
                 <span className="font-medium text-slate-700">Public Supabase Auth</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {supabaseReady ? "Configured" : "Pending"}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3">
                 <span className="font-medium text-slate-700">Server Service Role (Orders API)</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {serviceRoleReady ? "Configured (Server-Only)" : "Pending"}
                 </span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 p-3">
                 <span className="font-medium text-slate-700">Public Admin Signup</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
                   <Lock className="h-3.5 w-3.5" />

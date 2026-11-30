@@ -38,10 +38,10 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-black uppercase tracking-widest text-[#FFD18A]">Explore</h3>
             <div className="mt-6 space-y-4 text-sm text-white/65">
-              <Link className="block transition hover:text-white" href="#templates">Website templates</Link>
-              <Link className="block transition hover:text-white" href="#how-it-works">How it works</Link>
+              <Link className="block transition hover:text-white" href="/#templates">Website templates</Link>
+              <Link className="block transition hover:text-white" href="/#how-it-works">How it works</Link>
               <Link className="block transition hover:text-white" href="/order">Get a website</Link>
-              <Link className="block transition hover:text-white" href="#enquiry">Contact us</Link>
+              <Link className="block transition hover:text-white" href="/#enquiry">Contact us</Link>
             </div>
           </div>
 
@@ -51,7 +51,7 @@ export function Footer() {
               Have a PG, hostel or coliving property? Let's build its online identity.
             </p>
             <Link
-              href="#enquiry"
+              href="/#enquiry"
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#FF795C] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#ff9079]"
             >
               Start a conversation <ArrowUpRight size={16} />
