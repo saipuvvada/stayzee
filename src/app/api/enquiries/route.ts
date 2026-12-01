@@ -9,7 +9,9 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Database connection is not configured yet. Set Supabase credentials in .env.local.",
+            process.env.NODE_ENV === "production"
+              ? "We couldn't submit your request right now. Please try again in a moment, or contact us on WhatsApp."
+              : "Database connection is not configured yet. Set Supabase credentials in .env.local.",
         },
         { status: 503 }
       );

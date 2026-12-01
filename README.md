@@ -40,3 +40,28 @@ npm run dev
 ```
 
 Open `http://localhost:3000` for the public marketplace or `http://localhost:3000/admin` for the business dashboard.
+
+## 5. Deploy to Vercel
+
+Add the same variables from `.env.local` to the Vercel project
+(**Project → Settings → Environment Variables**) for Production, Preview and
+Development, then redeploy. Without them the public forms fail with a
+"database connection is not configured" error.
+
+| Variable | Notes |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only, required to save orders/enquiries |
+| `ADMIN_EMAIL` | Email of the Supabase account with `role = 'admin'` |
+| `ADMIN_GATE_SECRET` | Optional; random string that signs the admin unlock token |
+| `NEXT_PUBLIC_APP_URL` | `https://stayzee.vercel.app` in production |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Contact number |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Support email |
+
+Or sync them from the CLI after `npx vercel login`:
+
+```powershell
+.\scripts\sync-vercel-env.ps1 -Project stayzee
+npx vercel --prod
+```

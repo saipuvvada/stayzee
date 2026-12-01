@@ -9,7 +9,9 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Database connection is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env.local.",
+            process.env.NODE_ENV === "production"
+              ? "We couldn't submit your request right now. Please try again in a moment, or contact us on WhatsApp."
+              : "Database connection is not configured yet. Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, and SUPABASE_SERVICE_ROLE_KEY in .env.local.",
         },
         { status: 503 }
       );
