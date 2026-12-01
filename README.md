@@ -56,8 +56,14 @@ Development, then redeploy. Without them the public forms fail with a
 | `ADMIN_EMAIL` | Email of the Supabase account with `role = 'admin'` |
 | `ADMIN_GATE_SECRET` | Optional; random string that signs the admin unlock token |
 | `NEXT_PUBLIC_APP_URL` | `https://stayzee.vercel.app` in production |
+| `ADMIN_ALERT_EMAIL` | Inbox for new order/enquiry alerts (defaults to `ADMIN_EMAIL`) |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | Contact number |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Support email |
+
+New orders and enquiries send an admin alert through
+[FormSubmit](https://formsubmit.co). The very first alert triggers a one-time
+activation email to the configured inbox — click the link inside it once and
+all later alerts are delivered automatically.
 
 Or sync them from the CLI after `npx vercel login`:
 

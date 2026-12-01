@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/server";
 import { generateEnquiryCode } from "@/lib/format";
+import { sendEnquiryAlertEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -73,13 +74,36 @@ export async function POST(request: Request) {
 
     const enquiryCode = generateEnquiryCode();
 
+    const templateId = body.template_id ? String(body.template_id) : null;
+    const packageId = body.package_id ? String(body.package_id) : null;
+
+    let templateName: string | null = null;
+    if (templateId) {
+      const { data: tpl } = await supabase
+        .from("templates")
+        .select("name")
+        .eq("id", templateId)
+        .single();
+      templateName = tpl?.name ?? null;
+    }
+
+    let packageName: string | null = null;
+    if (packageId) {
+      const { data: pkg } = await supabase
+        .from("packages")
+        .select("name")
+        .eq("id", packageId)
+        .single();
+      packageName = pkg?.name ?? null;
+    }
+
     const { data: enquiry, error: enqErr } = await supabase
       .from("enquiries")
       .insert({
         enquiry_code: enquiryCode,
         customer_id: customerId,
-        template_id: body.template_id ? String(body.template_id) : null,
-        package_id: body.package_id ? String(body.package_id) : null,
+        template_id: templateId,
+        package_id: packageId,
         pg_name: pgName,
         city,
         message,
@@ -95,6 +119,24 @@ export async function POST(request: Request) {
         { error: enqErr?.message ?? "Failed to save enquiry." },
         { status: 500 }
       );
+    }
+
+    // Best-effort admin alert. Never block or fail a saved enquiry.
+    try {
+      await sendEnquiryAlertEmail({
+        enquiryCode: enquiry.enquiry_code,
+        name,
+        phone,
+        email,
+        pgName,
+        city,
+        message,
+        source,
+        templateName,
+        packageName,
+      });
+    } catch (emailError) {
+      console.error("Enquiry alert email failed:", emailError);
     }
 
     return NextResponse.json(

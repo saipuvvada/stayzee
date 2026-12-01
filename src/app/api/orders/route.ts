@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/server";
 import { generateOrderNumber } from "@/lib/format";
+import { sendOrderAlertEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -41,28 +42,33 @@ export async function POST(request: Request) {
 
     // Look up selected package price securely on server
     let packagePrice = 0;
+    let packageName: string | null = null;
     let packageId: string | null = body.package_id ? String(body.package_id) : null;
     if (packageId) {
       const { data: pkg } = await supabase
         .from("packages")
-        .select("id, price")
+        .select("id, price, name")
         .eq("id", packageId)
         .single();
       if (pkg) {
         packagePrice = Number(pkg.price ?? 0);
+        packageName = pkg.name ?? null;
       } else {
         packageId = null;
       }
     }
 
+    let templateName: string | null = null;
     let templateId: string | null = body.template_id ? String(body.template_id) : null;
     if (templateId) {
       const { data: tpl } = await supabase
         .from("templates")
-        .select("id")
+        .select("id, name")
         .eq("id", templateId)
         .single();
-      if (!tpl) {
+      if (tpl) {
+        templateName = tpl.name ?? null;
+      } else {
         templateId = null;
       }
     }
@@ -181,6 +187,24 @@ export async function POST(request: Request) {
       previous_status: null,
       new_status: "new_enquiry",
     });
+
+    // Best-effort admin alert. Never block or fail a saved order.
+    try {
+      await sendOrderAlertEmail({
+        orderNumber: order.order_number,
+        pgName,
+        ownerName,
+        contactNumber,
+        email,
+        city,
+        fullAddress,
+        totalAmount: Number(order.total_amount ?? packagePrice),
+        packageName,
+        templateName,
+      });
+    } catch (emailError) {
+      console.error("Order alert email failed:", emailError);
+    }
 
     return NextResponse.json(
       {

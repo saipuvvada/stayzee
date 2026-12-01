@@ -1,51 +1,109 @@
+/**
+ * Admin notifications for new website requests and enquiries.
+ *
+ * Delivered through FormSubmit (https://formsubmit.co) — no SMTP credentials
+ * needed. The first email sent to a new address triggers a one-time activation
+ * link from FormSubmit; after that link is clicked, every submission is
+ * forwarded to the admin inbox.
+ *
+ * Sending is best-effort: a delivery failure is logged but never fails the
+ * customer's submission.
+ */
+
 const DEFAULT_ALERT_EMAIL = "saipuvvada12@gmail.com";
 
-function getAlertEmail(): string {
+function getNotificationEmail(): string {
   return (
+    process.env.FORMSUBMIT_EMAIL?.trim() ||
     process.env.ADMIN_ALERT_EMAIL?.trim() ||
+    process.env.ADMIN_EMAIL?.trim() ||
     process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() ||
     DEFAULT_ALERT_EMAIL
   );
 }
 
-interface SendEmailParams {
-  to: string;
-  subject: string;
-  html: string;
-  replyTo?: string;
+function getAppOrigin(): string {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (raw && /^https?:\/\//i.test(raw)) return raw.replace(/\/+$/, "");
+  return "https://stayzee.vercel.app";
 }
 
-async function sendViaResend({ to, subject, html, replyTo }: SendEmailParams): Promise<void> {
-  const apiKey = process.env.RESEND_API_KEY?.trim();
-  if (!apiKey) {
-    console.info(
-      `[Email] RESEND_API_KEY not set — skipped email "${subject}" to ${to}.`
+type FormSubmitValue = string | number | boolean | undefined | null;
+
+interface SendAlertParams {
+  subject: string;
+  replyTo?: string;
+  fields: Record<string, FormSubmitValue>;
+}
+
+async function sendViaFormSubmit({
+  subject,
+  replyTo,
+  fields,
+}: SendAlertParams): Promise<void> {
+  const email = getNotificationEmail();
+  const origin = getAppOrigin();
+
+  const payload: Record<string, string | number | boolean> = {
+    _subject: subject,
+    _template: "table",
+    _captcha: "false",
+    _url: `${origin}/admin`,
+  };
+
+  if (replyTo) payload._replyto = replyTo;
+
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null || value === "") continue;
+    payload[key] = value;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(
+      `https://formsubmit.co/ajax/${encodeURIComponent(email)}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          Origin: origin,
+          Referer: `${origin}/`,
+          "User-Agent": "StaYZee-Notifier/1.0",
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      }
     );
-    return;
-  }
 
-  const from =
-    process.env.EMAIL_FROM?.trim() || "StaYZee <onboarding@resend.dev>";
-
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      html,
-      ...(replyTo ? { reply_to: replyTo } : {}),
-    }),
-  });
-
-  if (!res.ok) {
     const text = await res.text().catch(() => "");
-    console.error(`[Email] Resend API error (${res.status}): ${text}`);
+
+    if (!res.ok) {
+      console.error(
+        `[Email] FormSubmit rejected "${subject}" (${res.status}): ${text.slice(0, 300)}`
+      );
+      return;
+    }
+
+    console.info(
+      `[Email] FormSubmit accepted "${subject}" for ${email}: ${text.slice(0, 200)}`
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(`[Email] FormSubmit request failed for "${subject}": ${message}`);
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+function formatReceivedAt(): string {
+  return new Date().toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 export async function sendOrderAlertEmail(params: {
@@ -55,23 +113,28 @@ export async function sendOrderAlertEmail(params: {
   contactNumber: string;
   email: string;
   city: string;
+  fullAddress?: string;
   totalAmount: number;
+  packageName?: string | null;
+  templateName?: string | null;
 }): Promise<void> {
-  const adminEmail = getAlertEmail();
-  await sendViaResend({
-    to: adminEmail,
-    replyTo: params.email,
+  await sendViaFormSubmit({
     subject: `New StaYZee Order ${params.orderNumber} — ${params.pgName}`,
-    html: `
-      <h2>New Website Order Request</h2>
-      <p><strong>Order ID:</strong> ${params.orderNumber}</p>
-      <p><strong>PG / Business Name:</strong> ${params.pgName}</p>
-      <p><strong>Owner:</strong> ${params.ownerName}</p>
-      <p><strong>Phone:</strong> ${params.contactNumber}</p>
-      <p><strong>Email:</strong> ${params.email}</p>
-      <p><strong>City:</strong> ${params.city}</p>
-      <p><strong>Quoted Amount:</strong> ₹${params.totalAmount.toLocaleString("en-IN")}</p>
-    `,
+    replyTo: params.email,
+    fields: {
+      "Request Type": "Website Order Request",
+      "Order ID": params.orderNumber,
+      "PG / Business Name": params.pgName,
+      "Owner Name": params.ownerName,
+      "Phone": params.contactNumber,
+      "Email": params.email,
+      "City": params.city,
+      "Full Address": params.fullAddress || "—",
+      "Package": params.packageName || "Not selected",
+      "Template": params.templateName || "Not selected",
+      "Quoted Amount": `₹${params.totalAmount.toLocaleString("en-IN")}`,
+      "Received": formatReceivedAt(),
+    },
   });
 }
 
@@ -83,21 +146,26 @@ export async function sendEnquiryAlertEmail(params: {
   pgName: string;
   city: string;
   message: string;
+  source?: string;
+  templateName?: string | null;
+  packageName?: string | null;
 }): Promise<void> {
-  const adminEmail = getAlertEmail();
-  await sendViaResend({
-    to: adminEmail,
-    replyTo: params.email,
+  await sendViaFormSubmit({
     subject: `New StaYZee Enquiry ${params.enquiryCode} — ${params.pgName || params.name}`,
-    html: `
-      <h2>New Website Enquiry</h2>
-      <p><strong>Enquiry Code:</strong> ${params.enquiryCode}</p>
-      <p><strong>Name:</strong> ${params.name}</p>
-      <p><strong>Phone:</strong> ${params.phone}</p>
-      <p><strong>Email:</strong> ${params.email}</p>
-      <p><strong>PG Name:</strong> ${params.pgName || "—"}</p>
-      <p><strong>City:</strong> ${params.city}</p>
-      <p><strong>Message:</strong> ${params.message}</p>
-    `,
+    replyTo: params.email,
+    fields: {
+      "Request Type": "Website Enquiry",
+      "Enquiry Code": params.enquiryCode,
+      "Name": params.name,
+      "Phone": params.phone,
+      "Email": params.email,
+      "PG Name": params.pgName || "—",
+      "City": params.city,
+      "Message": params.message,
+      "Source": params.source || "Website Enquiry Form",
+      "Template": params.templateName || "Not selected",
+      "Package": params.packageName || "Not selected",
+      "Received": formatReceivedAt(),
+    },
   });
 }
