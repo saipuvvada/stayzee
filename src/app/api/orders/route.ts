@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/server";
 import { generateOrderNumber } from "@/lib/format";
-import { sendOrderAlertEmail } from "@/lib/email";
+import { getRequestOrigin, sendOrderAlertEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -189,8 +189,9 @@ export async function POST(request: Request) {
     });
 
     // Best-effort admin alert. Never block or fail a saved order.
+    let notified = false;
     try {
-      await sendOrderAlertEmail({
+      notified = await sendOrderAlertEmail({
         orderNumber: order.order_number,
         pgName,
         ownerName,
@@ -201,6 +202,7 @@ export async function POST(request: Request) {
         totalAmount: Number(order.total_amount ?? packagePrice),
         packageName,
         templateName,
+        origin: getRequestOrigin(request),
       });
     } catch (emailError) {
       console.error("Order alert email failed:", emailError);
@@ -212,7 +214,10 @@ export async function POST(request: Request) {
         order_number: order.order_number,
         total_amount: order.total_amount,
       },
-      { status: 201 }
+      {
+        status: 201,
+        headers: { "x-admin-notified": notified ? "1" : "0" },
+      }
     );
   } catch (err) {
     console.error("Order submission error:", err);

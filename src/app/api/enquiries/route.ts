@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/server";
 import { generateEnquiryCode } from "@/lib/format";
-import { sendEnquiryAlertEmail } from "@/lib/email";
+import { getRequestOrigin, sendEnquiryAlertEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -122,8 +122,9 @@ export async function POST(request: Request) {
     }
 
     // Best-effort admin alert. Never block or fail a saved enquiry.
+    let notified = false;
     try {
-      await sendEnquiryAlertEmail({
+      notified = await sendEnquiryAlertEmail({
         enquiryCode: enquiry.enquiry_code,
         name,
         phone,
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
         source,
         templateName,
         packageName,
+        origin: getRequestOrigin(request),
       });
     } catch (emailError) {
       console.error("Enquiry alert email failed:", emailError);
@@ -141,7 +143,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json(
       { id: enquiry.id, enquiry_code: enquiry.enquiry_code },
-      { status: 201 }
+      {
+        status: 201,
+        headers: { "x-admin-notified": notified ? "1" : "0" },
+      }
     );
   } catch (err) {
     console.error("Enquiry submission error:", err);

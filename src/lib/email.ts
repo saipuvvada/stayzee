@@ -22,10 +22,33 @@ function getNotificationEmail(): string {
   );
 }
 
-function getAppOrigin(): string {
+const FALLBACK_ORIGIN = "https://stayzee.vercel.app";
+
+/**
+ * Resolve the public origin from the incoming request so alerts always link to
+ * the domain the customer actually used. Falls back to NEXT_PUBLIC_APP_URL and
+ * finally the production domain — never to a localhost value in production.
+ */
+export function getRequestOrigin(request: Request): string {
+  try {
+    const url = new URL(request.url);
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const host = forwardedHost || request.headers.get("host") || url.host;
+    const proto = forwardedProto || url.protocol.replace(":", "");
+    if (host && !/^localhost(:\d+)?$/i.test(host) && !/^127\.0\.0\.1(:\d+)?$/i.test(host)) {
+      return `${proto}://${host}`;
+    }
+  } catch {
+    // ignore and fall through
+  }
+
   const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (raw && /^https?:\/\//i.test(raw)) return raw.replace(/\/+$/, "");
-  return "https://stayzee.vercel.app";
+  if (raw && /^https?:\/\//i.test(raw) && !/localhost|127\.0\.0\.1/i.test(raw)) {
+    return raw.replace(/\/+$/, "");
+  }
+
+  return FALLBACK_ORIGIN;
 }
 
 type FormSubmitValue = string | number | boolean | undefined | null;
@@ -34,21 +57,23 @@ interface SendAlertParams {
   subject: string;
   replyTo?: string;
   fields: Record<string, FormSubmitValue>;
+  origin?: string;
 }
 
 async function sendViaFormSubmit({
   subject,
   replyTo,
   fields,
-}: SendAlertParams): Promise<void> {
+  origin,
+}: SendAlertParams): Promise<boolean> {
   const email = getNotificationEmail();
-  const origin = getAppOrigin();
+  const resolvedOrigin = origin || FALLBACK_ORIGIN;
 
   const payload: Record<string, string | number | boolean> = {
     _subject: subject,
     _template: "table",
     _captcha: "false",
-    _url: `${origin}/admin`,
+    _url: `${resolvedOrigin}/admin`,
   };
 
   if (replyTo) payload._replyto = replyTo;
@@ -69,8 +94,8 @@ async function sendViaFormSubmit({
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          Origin: origin,
-          Referer: `${origin}/`,
+          Origin: resolvedOrigin,
+          Referer: `${resolvedOrigin}/`,
           "User-Agent": "StaYZee-Notifier/1.0",
         },
         body: JSON.stringify(payload),
@@ -84,15 +109,26 @@ async function sendViaFormSubmit({
       console.error(
         `[Email] FormSubmit rejected "${subject}" (${res.status}): ${text.slice(0, 300)}`
       );
-      return;
+      return false;
+    }
+
+    const needsActivation = /needs activation/i.test(text);
+
+    if (needsActivation) {
+      console.warn(
+        `[Email] FormSubmit needs activation for ${email}. Open the inbox and click the activation link.`
+      );
+      return false;
     }
 
     console.info(
       `[Email] FormSubmit accepted "${subject}" for ${email}: ${text.slice(0, 200)}`
     );
+    return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[Email] FormSubmit request failed for "${subject}": ${message}`);
+    return false;
   } finally {
     clearTimeout(timeout);
   }
@@ -117,10 +153,12 @@ export async function sendOrderAlertEmail(params: {
   totalAmount: number;
   packageName?: string | null;
   templateName?: string | null;
-}): Promise<void> {
-  await sendViaFormSubmit({
+  origin?: string;
+}): Promise<boolean> {
+  return sendViaFormSubmit({
     subject: `New StaYZee Order ${params.orderNumber} — ${params.pgName}`,
     replyTo: params.email,
+    origin: params.origin,
     fields: {
       "Request Type": "Website Order Request",
       "Order ID": params.orderNumber,
@@ -149,10 +187,12 @@ export async function sendEnquiryAlertEmail(params: {
   source?: string;
   templateName?: string | null;
   packageName?: string | null;
-}): Promise<void> {
-  await sendViaFormSubmit({
+  origin?: string;
+}): Promise<boolean> {
+  return sendViaFormSubmit({
     subject: `New StaYZee Enquiry ${params.enquiryCode} — ${params.pgName || params.name}`,
     replyTo: params.email,
+    origin: params.origin,
     fields: {
       "Request Type": "Website Enquiry",
       "Enquiry Code": params.enquiryCode,
