@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isServiceRoleConfigured } from "@/lib/supabase/server";
 import { generateEnquiryCode } from "@/lib/format";
-import { getRequestOrigin, sendEnquiryAlertEmail } from "@/lib/email";
+import { sendEnquiryAlertEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -123,8 +123,10 @@ export async function POST(request: Request) {
 
     // Best-effort admin alert. Never block or fail a saved enquiry.
     let notified = false;
+    let notifyStatus = "";
+    let notifyMessage = "";
     try {
-      notified = await sendEnquiryAlertEmail({
+      const alert = await sendEnquiryAlertEmail({
         enquiryCode: enquiry.enquiry_code,
         name,
         phone,
@@ -135,8 +137,10 @@ export async function POST(request: Request) {
         source,
         templateName,
         packageName,
-        origin: getRequestOrigin(request),
       });
+      notified = alert.ok;
+      notifyStatus = alert.status === null ? "none" : String(alert.status);
+      notifyMessage = alert.message;
     } catch (emailError) {
       console.error("Enquiry alert email failed:", emailError);
     }
@@ -145,7 +149,11 @@ export async function POST(request: Request) {
       { id: enquiry.id, enquiry_code: enquiry.enquiry_code },
       {
         status: 201,
-        headers: { "x-admin-notified": notified ? "1" : "0" },
+        headers: {
+          "x-admin-notified": notified ? "1" : "0",
+          "x-admin-notify-status": notifyStatus,
+          "x-admin-notify-message": notifyMessage.replace(/[^\x20-\x7e]/g, " ").slice(0, 140),
+        },
       }
     );
   } catch (err) {

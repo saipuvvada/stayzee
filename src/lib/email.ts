@@ -2,15 +2,20 @@
  * Admin notifications for new website requests and enquiries.
  *
  * Delivered through FormSubmit (https://formsubmit.co) — no SMTP credentials
- * needed. The first email sent to a new address triggers a one-time activation
- * link from FormSubmit; after that link is clicked, every submission is
- * forwarded to the admin inbox.
+ * needed. The first email sent from a new page address triggers a one-time
+ * activation link from FormSubmit; after that link is clicked, every
+ * submission from that address is forwarded to the admin inbox.
+ *
+ * The form address is deliberately fixed (production home page) so the form
+ * never re-activates just because a request came from localhost or a preview
+ * deployment. Override with FORMSUBMIT_FORM_URL if the domain changes.
  *
  * Sending is best-effort: a delivery failure is logged but never fails the
  * customer's submission.
  */
 
 const DEFAULT_ALERT_EMAIL = "saipuvvada12@gmail.com";
+const DEFAULT_FORM_URL = "https://stayzee.vercel.app/";
 
 function getNotificationEmail(): string {
   return (
@@ -22,58 +27,40 @@ function getNotificationEmail(): string {
   );
 }
 
-const FALLBACK_ORIGIN = "https://stayzee.vercel.app";
-
-/**
- * Resolve the public origin from the incoming request so alerts always link to
- * the domain the customer actually used. Falls back to NEXT_PUBLIC_APP_URL and
- * finally the production domain — never to a localhost value in production.
- */
-export function getRequestOrigin(request: Request): string {
-  try {
-    const url = new URL(request.url);
-    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-    const host = forwardedHost || request.headers.get("host") || url.host;
-    const proto = forwardedProto || url.protocol.replace(":", "");
-    if (host && !/^localhost(:\d+)?$/i.test(host) && !/^127\.0\.0\.1(:\d+)?$/i.test(host)) {
-      return `${proto}://${host}`;
-    }
-  } catch {
-    // ignore and fall through
-  }
-
-  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (raw && /^https?:\/\//i.test(raw) && !/localhost|127\.0\.0\.1/i.test(raw)) {
-    return raw.replace(/\/+$/, "");
-  }
-
-  return FALLBACK_ORIGIN;
+function getFormUrl(): string {
+  const raw = process.env.FORMSUBMIT_FORM_URL?.trim();
+  if (raw && /^https?:\/\//i.test(raw)) return raw;
+  return DEFAULT_FORM_URL;
 }
 
 type FormSubmitValue = string | number | boolean | undefined | null;
+
+export type AlertResult = {
+  ok: boolean;
+  status: number | null;
+  message: string;
+};
 
 interface SendAlertParams {
   subject: string;
   replyTo?: string;
   fields: Record<string, FormSubmitValue>;
-  origin?: string;
 }
 
 async function sendViaFormSubmit({
   subject,
   replyTo,
   fields,
-  origin,
-}: SendAlertParams): Promise<boolean> {
+}: SendAlertParams): Promise<AlertResult> {
   const email = getNotificationEmail();
-  const resolvedOrigin = origin || FALLBACK_ORIGIN;
+  const formUrl = getFormUrl();
 
   const payload: Record<string, string | number | boolean> = {
     _subject: subject,
     _template: "table",
     _captcha: "false",
-    _url: `${resolvedOrigin}/admin`,
+    // FormSubmit requires a form URL for server-side posts (no browser Referer).
+    _url: formUrl,
   };
 
   if (replyTo) payload._replyto = replyTo;
@@ -94,8 +81,8 @@ async function sendViaFormSubmit({
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          Origin: resolvedOrigin,
-          Referer: `${resolvedOrigin}/`,
+          Origin: new URL(formUrl).origin,
+          Referer: formUrl,
           "User-Agent": "StaYZee-Notifier/1.0",
         },
         body: JSON.stringify(payload),
@@ -109,28 +96,39 @@ async function sendViaFormSubmit({
       console.error(
         `[Email] FormSubmit rejected "${subject}" (${res.status}): ${text.slice(0, 300)}`
       );
-      return false;
+      return { ok: false, status: res.status, message: text.slice(0, 180) };
     }
 
-    const needsActivation = /needs activation/i.test(text);
+    // FormSubmit answers HTTP 200 for both success and failure.
+    const parsed = safeJson(text);
+    const success = parsed ? String(parsed.success) === "true" : false;
+    const message = parsed?.message ? String(parsed.message) : text;
 
-    if (needsActivation) {
+    if (!success) {
       console.warn(
-        `[Email] FormSubmit needs activation for ${email}. Open the inbox and click the activation link.`
+        `[Email] FormSubmit refused "${subject}" for ${email}: ${message.slice(0, 200)}`
       );
-      return false;
+      return { ok: false, status: res.status, message: message.slice(0, 180) };
     }
 
     console.info(
       `[Email] FormSubmit accepted "${subject}" for ${email}: ${text.slice(0, 200)}`
     );
-    return true;
+    return { ok: true, status: res.status, message: "ok" };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`[Email] FormSubmit request failed for "${subject}": ${message}`);
-    return false;
+    return { ok: false, status: null, message: message.slice(0, 180) };
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+function safeJson(text: string): { success?: unknown; message?: unknown } | null {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
 
@@ -153,12 +151,10 @@ export async function sendOrderAlertEmail(params: {
   totalAmount: number;
   packageName?: string | null;
   templateName?: string | null;
-  origin?: string;
-}): Promise<boolean> {
+}): Promise<AlertResult> {
   return sendViaFormSubmit({
     subject: `New StaYZee Order ${params.orderNumber} — ${params.pgName}`,
     replyTo: params.email,
-    origin: params.origin,
     fields: {
       "Request Type": "Website Order Request",
       "Order ID": params.orderNumber,
@@ -187,12 +183,10 @@ export async function sendEnquiryAlertEmail(params: {
   source?: string;
   templateName?: string | null;
   packageName?: string | null;
-  origin?: string;
-}): Promise<boolean> {
+}): Promise<AlertResult> {
   return sendViaFormSubmit({
     subject: `New StaYZee Enquiry ${params.enquiryCode} — ${params.pgName || params.name}`,
     replyTo: params.email,
-    origin: params.origin,
     fields: {
       "Request Type": "Website Enquiry",
       "Enquiry Code": params.enquiryCode,

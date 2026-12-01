@@ -65,6 +65,12 @@ New orders and enquiries send an admin alert through
 activation email to the configured inbox — click the link inside it once and
 all later alerts are delivered automatically.
 
+Alerts are registered against a single fixed page URL
+(`https://stayzee.vercel.app/`) so that localhost or preview deployments never
+trigger a new activation. Override it with `FORMSUBMIT_FORM_URL` if the
+production domain changes — changing it counts as a new form and requires one
+more activation click.
+
 Or sync them from the CLI after `npx vercel login`:
 
 ```powershell
